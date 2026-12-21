@@ -23,7 +23,7 @@ How much macro-F1 does an image scene classifier trained on public web images lo
 
 ### Training data
 - Intel Image Classification (cleaned version, Hugging Face `dnth/clean-intel-scene-classification`; duplicates and broken files removed). Original Kaggle dataset: https://www.kaggle.com/datasets/puneet6060/intel-image-classification
-- License of the original images: "© Original Authors" (not specified). Used **for training only**; approval requested from the instructor on 16.12.2026. Approval status: _<fill in>_.
+- License of the original images: "© Original Authors" (not specified). Used **for training only**; approved by the instructor.
 - Classes: buildings, forest, glacier, mountain, sea, street. My class **water** = Intel **sea** (lakes and rivers are mapped to "sea"; this is an additional domain shift).
 - Split: stratified 85 % train / 15 % validation, fixed seed. The validation set is the in-distribution reference.
 
@@ -81,12 +81,38 @@ Applied to every photo, decided before training.
 3. Results are written to `results/`.
 
 ## Results
-_<filled in after training>_
+Point estimates are means over 3 seeds; 95% CIs from a place-level bootstrap (81 places, B = 2000).
 
-| Model | Val macro-F1 | Phone macro-F1 | Drop | ECE before → after (phone) |
-|---|---|---|---|---|
-| Small CNN (3 seeds) | | | | |
-| ResNet-18 FT (3 seeds) | | | | |
+| Model | Val macro-F1 | Phone macro-F1 [95% CI] | Drop [95% CI] |
+|---|---|---|---|
+| Small CNN (scratch) | 0.896 ± 0.004 | 0.763 ± 0.004 [0.670, 0.809] | 0.133 [0.087, 0.225] |
+| ResNet-18 (fine-tuned) | 0.953 ± 0.001 | 0.781 ± 0.008 [0.692, 0.839] | 0.172 [0.113, 0.260] |
+
+Paired difference ResNet − CNN on phone photos: +0.019 [−0.034, 0.082].
+
+**Calibration** (temperature fitted on validation, ECE with 15 bins, mean over seeds):
+
+| Model | T | Val ECE before → after | Phone ECE before → after |
+|---|---|---|---|
+| Small CNN | 0.815 | 0.036 → 0.014 | 0.068 → 0.089 |
+| ResNet-18 | 1.186 | 0.016 → 0.009 | 0.126 → 0.111 |
+
+**Selective prediction** (ResNet-18 seed 0, calibrated; threshold chosen on validation):
+
+| Target accuracy | τ | Val coverage / accuracy | Phone coverage / accuracy |
+|---|---|---|---|
+| 95% | 0.396 | 1.000 / 0.951 | 0.985 / 0.813 |
+| 98% | 0.836 | 0.903 / 0.980 | 0.762 / 0.898 |
+
+Per-class (ResNet-18 seed 0, phone photos): forest and mountain transfer well; glacier (recall 0.52) and water (recall 0.61) fail most, mostly absorbed by mountain and buildings.
 
 ## Limitations
-_<filled in after analysis>_
+- One photographer, one phone, and selection bias toward photos taken because the scene looked nice.
+- Small test set (206 photos, 81 places); per-class results for glacier and forest are noisy.
+- Label boundaries (glacier vs mountain, water vs mountain) are ambiguous by nature; Intel's own labels share this ambiguity.
+- Training data has an unspecified license; used for training only.
+
+## Links
+- Full executed run with all outputs (Kaggle): https://www.kaggle.com/code/dilnaznurlankyzy/scene-shift
+- Trained weights: https://github.com/dilya17/scene-classifier/releases/tag/v1.0
+- Demo: `python predict.py path/to/photo.jpg`
